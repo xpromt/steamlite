@@ -1,0 +1,7 @@
+# Local secrets & user data — never commit
+config.json
+favorites.json
+*.reg
+*.log
+__pycache__/
+edge-profile/

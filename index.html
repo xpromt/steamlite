@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SteamLite — Lightweight Steam Client</title>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            steam: {
+              darkest: '#171a21',
+              dark: '#1b2838',
+              card: '#212f40',
+              cardHover: '#27384c',
+              border: '#2a475e',
+              accent: '#66c0f4',
+              accentHover: '#8ed1f8',
+              greenBg: '#4c6b22',
+              greenText: '#beee11',
+              muted: '#8f98a0',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Subtle custom scrollbar for dark theme */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #171a21;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2a475e;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3d6382;
+    }
+    /* Smooth image fade-in */
+    .img-fade {
+      transition: opacity 0.25s ease-in-out, transform 0.25s ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-steam-dark text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-steam-accent selection:text-steam-darkest">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-30 bg-steam-darkest/95 backdrop-blur-md border-b border-steam-border/60 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
+
+        <!-- Brand & Main Tabs -->
+        <div class="flex items-center gap-4 sm:gap-6">
+          <!-- Brand Logo -->
+          <div class="flex items-center gap-2.5 select-none">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-steam-accent to-blue-600 flex items-center justify-center shadow-md shadow-blue-950/50">
+              <svg class="w-5 h-5 text-steam-darkest" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2a10 10 0 0 0-9.95 9.04l5.35 2.21a2.84 2.84 0 0 1 1.6-.49l2.43-3.52v-.05a3.78 3.78 0 1 1 3.78 3.78h-.09l-3.46 2.48a2.84 2.84 0 0 1-5.62.45L2.4 14.37A10 10 0 1 0 12 2zm3.21 5.41a2.28 2.28 0 1 0 2.28 2.28 2.28 2.28 0 0 0-2.28-2.28zm-6.38 7.8a1.88 1.88 0 0 0-1.08.34l1.16.48a1.42 1.42 0 1 1-1.09 2.62l-1.15-.48a1.89 1.89 0 1 0 2.16-2.96z"/>
+              </svg>
+            </div>
+            <span class="text-lg font-bold tracking-tight text-white">Steam<span class="text-steam-accent">Lite</span></span>
+          </div>
+
+          <!-- Primary Tab Switcher -->
+          <nav class="flex items-center bg-steam-dark p-1 rounded-xl border border-steam-border/50" aria-label="Main views">
+            <button id="tabLibrary" type="button" class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer">
+              My Library
+            </button>
+            <button id="tabNewGames" type="button" class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all cursor-pointer">
+              New Games
+            </button>
+          </nav>
+        </div>
+
+        <!-- Search & Action Controls -->
+        <div class="flex items-center gap-2 sm:gap-3 w-full md:w-auto justify-between md:justify-end">
+          <!-- Quick Search -->
+          <div class="relative flex-1 md:w-64 lg:w-72">
+            <svg class="w-4 h-4 text-steam-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15z"/>
+            </svg>
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Filter visible games..."
+              autocomplete="off"
+              class="w-full bg-steam-dark border border-steam-border/70 focus:border-steam-accent focus:ring-1 focus:ring-steam-accent rounded-xl pl-9 pr-8 py-1.5 text-sm text-white placeholder-steam-muted outline-none transition-colors"
+            />
+            <button id="clearSearchBtn" type="button" title="Clear search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-steam-muted hover:text-white">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Settings Button -->
+          <button
+            id="openSettingsBtn"
+            type="button"
+            class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-steam-card hover:bg-steam-cardHover text-slate-200 border border-steam-border/70 transition-all shrink-0 cursor-pointer"
+            title="SteamLite settings"
+          >
+            <svg class="w-4 h-4 text-steam-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>
+            </svg>
+            <span class="hidden sm:inline">Settings</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT AREA ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===== VIEW 1: MY LIBRARY ===== -->
+    <section id="libraryView" class="space-y-5">
+      <!-- Stats & Sort Bar -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-steam-darkest/70 border border-steam-border/50 rounded-2xl p-4">
+        <!-- Summary Stats -->
+        <div class="grid grid-cols-4 gap-3 sm:gap-6">
+          <div class="flex flex-col">
+            <span class="text-[11px] uppercase tracking-wider text-steam-muted font-semibold">Total Games</span>
+            <span id="statTotalGames" class="text-xl sm:text-2xl font-bold text-white">0</span>
+          </div>
+          <div class="flex flex-col border-l border-steam-border/50 pl-3 sm:pl-6">
+            <span class="text-[11px] uppercase tracking-wider text-steam-muted font-semibold">Total Hours</span>
+            <span id="statTotalHours" class="text-xl sm:text-2xl font-bold text-steam-accent">0h</span>
+          </div>
+          <div class="flex flex-col border-l border-steam-border/50 pl-3 sm:pl-6">
+            <span class="text-[11px] uppercase tracking-wider text-steam-muted font-semibold">Installed</span>
+            <span id="statInstalled" class="text-xl sm:text-2xl font-bold text-steam-greenText">0</span>
+          </div>
+          <div class="flex flex-col border-l border-steam-border/50 pl-3 sm:pl-6">
+            <span class="text-[11px] uppercase tracking-wider text-steam-muted font-semibold">Never Played</span>
+            <span id="statNeverPlayed" class="text-xl sm:text-2xl font-bold text-slate-300">0</span>
+          </div>
+        </div>
+
+        <!-- Sort & Refresh Controls -->
+        <div class="flex items-center gap-2.5 self-start md:self-auto flex-wrap">
+          <label class="flex items-center gap-1.5 text-xs text-steam-muted font-medium cursor-pointer select-none">
+            <input id="installedOnlyChk" type="checkbox" class="accent-steam-accent w-3.5 h-3.5 cursor-pointer" />
+            Installed only
+          </label>
+          <label for="librarySort" class="text-xs text-steam-muted font-medium">Sort:</label>
+          <select
+            id="librarySort"
+            class="bg-steam-card border border-steam-border/70 text-slate-100 text-sm rounded-xl px-3 py-1.5 outline-none focus:border-steam-accent cursor-pointer"
+          >
+            <option value="most_played">Most Played</option>
+            <option value="recent">Recently Played (2 Weeks)</option>
+            <option value="alpha">Alphabetical (A–Z)</option>
+            <option value="never_played">Never Played</option>
+          </select>
+          <button
+            id="refreshLibraryBtn"
+            type="button"
+            title="Refresh Library"
+            class="p-2 rounded-xl bg-steam-card hover:bg-steam-cardHover border border-steam-border/70 text-slate-300 hover:text-steam-accent transition-colors cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 0 1-15.357-2m15.357 2H15"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Library Status / Error / Loading -->
+      <div id="libraryStatus" class="hidden"></div>
+
+      <!-- Library Grid -->
+      <div id="libraryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- ===== VIEW 2: NEW GAMES / STORE ===== -->
+    <section id="newGamesView" class="hidden space-y-5">
+      <!-- Sub-tabs & Region Info -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-steam-darkest/70 border border-steam-border/50 rounded-2xl p-3">
+        <div class="flex flex-wrap items-center gap-1.5" id="storeSubTabs">
+          <button data-cat="new_releases" type="button" class="store-subtab px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all cursor-pointer">
+            New Releases
+          </button>
+          <button data-cat="top_sellers" type="button" class="store-subtab px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all cursor-pointer">
+            Top Sellers
+          </button>
+          <button data-cat="specials" type="button" class="store-subtab px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all cursor-pointer">
+            Specials
+          </button>
+          <button data-cat="coming_soon" type="button" class="store-subtab px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all cursor-pointer">
+            Coming Soon
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2.5 px-1">
+          <span class="text-xs text-steam-muted">Region: <strong id="storeRegionBadge" class="text-slate-200 uppercase">UA</strong></span>
+          <button
+            id="refreshStoreBtn"
+            type="button"
+            title="Refresh Store Data"
+            class="p-1.5 rounded-xl bg-steam-card hover:bg-steam-cardHover border border-steam-border/70 text-slate-300 hover:text-steam-accent transition-colors cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 0 0 4.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 0 1-15.357-2m15.357 2H15"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Store Status / Error / Loading -->
+      <div id="storeStatus" class="hidden"></div>
+
+      <!-- Store Grid -->
+      <div id="storeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-steam-border/40 bg-steam-darkest/50 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-steam-muted">
+      <span>SteamLite — Ultra-lightweight client. Not affiliated with Valve Corporation.</span>
+      <span id="footerModeLabel">Local server @ 127.0.0.1:8377</span>
+    </div>
+  </footer>
+
+  <!-- ==================== SETTINGS MODAL ==================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="bg-steam-darkest border border-steam-border rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-5 py-4 border-b border-steam-border/60">
+        <div>
+          <h2 class="text-lg font-bold text-white">SteamLite Settings</h2>
+          <p class="text-xs text-steam-muted mt-0.5">Saved to <code class="bg-black/30 px-1 py-0.5 rounded">steamlite\config.json</code> — the key never leaves this PC.</p>
+        </div>
+        <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-lg text-steam-muted hover:text-white hover:bg-steam-card transition-colors cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Form -->
+      <form id="settingsForm" class="p-5 space-y-4">
+        <!-- Steam Web API Key -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="inputApiKey" class="text-xs font-semibold text-slate-200">Steam Web API Key</label>
+            <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer" class="text-xs text-steam-accent hover:underline">
+              Get API Key &nearr;
+            </a>
+          </div>
+          <div class="relative">
+            <input
+              id="inputApiKey"
+              type="password"
+              placeholder="32-character hex key"
+              autocomplete="off"
+              class="w-full bg-steam-dark border border-steam-border/80 focus:border-steam-accent rounded-xl pl-3.5 pr-10 py-2 text-sm text-white placeholder-steam-muted outline-none"
+            />
+            <button id="toggleApiKeyVis" type="button" title="Show/Hide API Key" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-steam-muted hover:text-white p-1 cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7-4.477 0-8.268-2.943-9.542-7z"/>
+              </svg>
+            </button>
+          </div>
+          <p id="apiKeyStatus" class="text-[11px] text-steam-muted mt-1">Leave empty to keep the saved key.</p>
+        </div>
+
+        <!-- SteamID64 + Region -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label for="inputSteamId" class="block text-xs font-semibold text-slate-200 mb-1">SteamID64 (17 digits)</label>
+            <input
+              id="inputSteamId"
+              type="text"
+              placeholder="e.g. 76561198000000000"
+              autocomplete="off"
+              class="w-full bg-steam-dark border border-steam-border/80 focus:border-steam-accent rounded-xl px-3.5 py-2 text-sm text-white placeholder-steam-muted outline-none"
+            />
+          </div>
+          <div>
+            <label for="inputCountryCode" class="block text-xs font-semibold text-slate-200 mb-1">Store Region</label>
+            <input
+              id="inputCountryCode"
+              type="text"
+              maxlength="2"
+              placeholder="ua"
+              class="w-full bg-steam-dark border border-steam-border/80 focus:border-steam-accent rounded-xl px-3.5 py-2 text-sm text-white placeholder-steam-muted uppercase outline-none"
+            />
+          </div>
+        </div>
+        <p class="text-[11px] text-steam-muted">Ensure <strong>Game details</strong> are set to <strong>Public</strong> in Steam Privacy Settings.</p>
+
+        <!-- Modal Footer Actions -->
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-steam-border/60">
+          <button
+            id="cancelSettingsBtn"
+            type="button"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-steam-card hover:bg-steam-cardHover transition-colors cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-steam-accent hover:bg-steam-accentHover text-steam-darkest shadow-md shadow-sky-900/30 transition-colors cursor-pointer"
+          >
+            Save &amp; Sync
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        config: { apiKeySet: false, steamId: '', countryCode: 'us' },
+        activeTab: 'library',
+        storeCategory: 'new_releases',
+        searchQuery: '',
+        librarySort: 'most_played',
+        installedOnly: false,
+        libraryGames: [],
+        storeData: null,
+        libraryLoaded: false,
+        storeLoaded: false
+      };
+
+      // =========================================================================
+      // 2. DOM ELEMENT REFERENCES
+      // =========================================================================
+      const el = {
+        tabLibrary: document.getElementById('tabLibrary'),
+        tabNewGames: document.getElementById('tabNewGames'),
+        libraryView: document.getElementById('libraryView'),
+        newGamesView: document.getElementById('newGamesView'),
+        searchInput: document.getElementById('searchInput'),
+        clearSearchBtn: document.getElementById('clearSearchBtn'),
+        openSettingsBtn: document.getElementById('openSettingsBtn'),
+        footerModeLabel: document.getElementById('footerModeLabel'),
+
+        // Library elements
+        statTotalGames: document.getElementById('statTotalGames'),
+        statTotalHours: document.getElementById('statTotalHours'),
+        statInstalled: document.getElementById('statInstalled'),
+        statNeverPlayed: document.getElementById('statNeverPlayed'),
+        librarySort: document.getElementById('librarySort'),
+        installedOnlyChk: document.getElementById('installedOnlyChk'),
+        refreshLibraryBtn: document.getElementById('refreshLibraryBtn'),
+        libraryStatus: document.getElementById('libraryStatus'),
+        libraryGrid: document.getElementById('libraryGrid'),
+
+        // Store elements
+        storeSubTabs: document.querySelectorAll('.store-subtab'),
+        storeRegionBadge: document.getElementById('storeRegionBadge'),
+        refreshStoreBtn: document.getElementById('refreshStoreBtn'),
+        storeStatus: document.getElementById('storeStatus'),
+        storeGrid: document.getElementById('storeGrid'),
+
+        // Modal elements
+        settingsModal: document.getElementById('settingsModal'),
+        closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+        cancelSettingsBtn: document.getElementById('cancelSettingsBtn'),
+        settingsForm: document.getElementById('settingsForm'),
+        inputApiKey: document.getElementById('inputApiKey'),
+        toggleApiKeyVis: document.getElementById('toggleApiKeyVis'),
+        inputSteamId: document.getElementById('inputSteamId'),
+        inputCountryCode: document.getElementById('inputCountryCode'),
+        apiKeyStatus: document.getElementById('apiKeyStatus'),
+        toastContainer: document.getElementById('toastContainer')
+      };
+
+      // Toggle a game as favorite (persisted in favorites.json on the server)
+      window.toggleFavorite = async function (appid) {
+        const game = state.libraryGames.find(g => g.appid === appid);
+        if (!game) return;
+        game.favorite = !game.favorite;
+        renderLibrary();
+        try {
+          const res = await fetch('/api/favorites', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ appid, favorite: game.favorite })
+          });
+          if (!res.ok) throw new Error();
+          showToast(game.favorite ? 'Added to favorites' : 'Removed from favorites', 'success');
+        } catch {
+          game.favorite = !game.favorite;
+          renderLibrary();
+          showToast('Could not save favorite — server unreachable.', 'error');
+        }
+      };
+
+      // =========================================================================
+      // 3. UTILITY HELPERS
+      // =========================================================================
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatHours(minutes) {
+        if (!minutes || minutes <= 0) return '0h';
+        const hrs = minutes / 60;
+        if (hrs < 1) return `${minutes}m`;
+        if (hrs < 10) return `${hrs.toFixed(1)}h`;
+        return `${Math.round(hrs).toLocaleString()}h`;
+      }
+
+      function formatPrice(cents, currency = 'USD', isComingSoon = false) {
+        if (isComingSoon && (!cents || cents === 0)) return 'Coming Soon';
+        if (!cents || cents === 0) return 'Free';
+        const amount = cents / 100;
+        try {
+          return new Intl.NumberFormat(undefined, {
+            style: 'currency',
+            currency: currency || 'USD',
+            minimumFractionDigits: 2
+          }).format(amount);
+        } catch {
+          return `${amount.toFixed(2)} ${currency || ''}`.trim();
+        }
+      }
+
+      function showToast(message, type = 'info') {
+        const colors = {
+          info: 'bg-steam-card border-steam-accent/60 text-slate-100',
+          success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-100',
+          error: 'bg-red-950/95 border-red-500/60 text-red-100'
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs sm:text-sm font-medium transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        el.toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('translate-y-2', 'opacity-0');
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      // Launch a game / installer through the local server (fires steam:// on the host — no browser prompt)
+      window.launchGame = async function (appid, install = false) {
+        try {
+          const res = await fetch(`/${install ? 'install' : 'launch'}/${appid}`);
+          if (!res.ok && res.status !== 204) throw new Error();
+          showToast(install ? 'Starting installer via Steam...' : 'Launching game via Steam...', 'success');
+        } catch {
+          showToast('Could not reach local SteamLite server.', 'error');
+        }
+      };
+
+      // =========================================================================
+      // 4. IMAGE FALLBACK HANDLER (Fastly guess -> local /img resolver -> Placeholder)
+      // =========================================================================
+      window.handleSteamImgError = function (img, appid) {
+        const stage = Number(img.dataset.fallbackStage || '0');
+        if (stage === 0) {
+          img.dataset.fallbackStage = '1';
+          img.src = `/img/${appid}`;
+        } else {
+          const wrapper = img.parentElement;
+          if (!wrapper) return;
+          img.remove();
+          const placeholder = document.createElement('div');
+          placeholder.className = 'w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-steam-darkest to-steam-border/40 text-steam-muted p-3 text-center';
+          placeholder.innerHTML = `
+            <svg class="w-7 h-7 opacity-40 mb-1" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0022.5 18.75V5.25A2.25 2.25 0 0020.25 3H3.75A2.25 2.25 0 001.5 5.25v13.5A2.25 2.25 0 003.75 21z"/>
+            </svg>
+            <span class="text-[11px] font-medium opacity-70">App #${escapeHtml(appid)}</span>
+          `;
+          wrapper.appendChild(placeholder);
+        }
+      };
+
+      // =========================================================================
+      // 5. LOADING & ERROR UI TEMPLATES
+      // =========================================================================
+      function renderLoadingSkeletons(container, count = 8) {
+        container.innerHTML = Array.from({ length: count }).map(() => `
+          <div class="bg-steam-card/70 border border-steam-border/40 rounded-2xl overflow-hidden animate-pulse">
+            <div class="aspect-[460/215] bg-steam-darkest/80"></div>
+            <div class="p-3.5 space-y-2.5">
+              <div class="h-4 bg-steam-border/50 rounded w-3/4"></div>
+              <div class="h-3 bg-steam-border/40 rounded w-1/2"></div>
+              <div class="flex gap-2 pt-1">
+                <div class="h-8 bg-steam-border/40 rounded-lg flex-1"></div>
+                <div class="h-8 bg-steam-border/40 rounded-lg flex-1"></div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function showStatusCard(container, { title, message, type = 'error', actionText = '', onAction = null }) {
+        const styles = type === 'error'
+          ? 'bg-red-950/35 border-red-500/40 text-red-200'
+          : 'bg-steam-card/80 border-steam-border text-slate-200';
+        const iconColor = type === 'error' ? 'text-red-400' : 'text-steam-accent';
+
+        container.classList.remove('hidden');
+        container.innerHTML = `
+          <div class="rounded-2xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${styles}">
+            <div class="flex items-start gap-3">
+              <svg class="w-5 h-5 shrink-0 mt-0.5 ${iconColor}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/>
+              </svg>
+              <div>
+                <h3 class="font-semibold text-sm text-white">${escapeHtml(title)}</h3>
+                <p class="text-xs sm:text-sm opacity-90 mt-1 leading-relaxed">${escapeHtml(message)}</p>
+              </div>
+            </div>
+            ${actionText ? `<button id="statusActionBtn" type="button" class="shrink-0 px-4 py-2 rounded-xl text-xs font-semibold bg-steam-accent hover:bg-steam-accentHover text-steam-darkest transition-colors cursor-pointer">${escapeHtml(actionText)}</button>` : ''}
+          </div>
+        `;
+        if (actionText && onAction) {
+          const btn = container.querySelector('#statusActionBtn');
+          if (btn) btn.addEventListener('click', onAction);
+        }
+      }
+
+      function hideStatusCard(container) {
+        container.classList.add('hidden');
+        container.innerHTML = '';
+      }
+
+      // =========================================================================
+      // 6. DATA FETCHING (all same-origin via local server — no CORS issues)
+      // =========================================================================
+      async function loadConfig() {
+        try {
+          const res = await fetch('/api/config');
+          if (res.ok) state.config = await res.json();
+        } catch { /* server offline — status cards will show */ }
+      }
+
+      async function fetchLibrary(force = false) {
+        hideStatusCard(el.libraryStatus);
+
+        if (state.libraryLoaded && !force) {
+          renderLibrary();
+          return;
+        }
+
+        renderLoadingSkeletons(el.libraryGrid, 8);
+
+        try {
+          const res = await fetch('/api/library');
+
+          if (res.status === 412) {
+            state.libraryGames = [];
+            state.libraryLoaded = true;
+            renderLibrary();
+            showStatusCard(el.libraryStatus, {
+              title: 'Steam API Key Missing',
+              message: 'Paste your Steam Web API Key in Settings (get one at steamcommunity.com/dev/apikey). It is saved to config.json on this PC only.',
+              type: 'info',
+              actionText: 'Open Settings',
+              onAction: openSettingsModal
+            });
+            return;
+          }
+
+          if (!res.ok) throw new Error(`HTTP_${res.status}`);
+
+          const data = await res.json();
+          const games = data?.games;
+
+          if (!Array.isArray(games) || games.length === 0) {
+            state.libraryGames = [];
+            state.libraryLoaded = true;
+            renderLibrary();
+            showStatusCard(el.libraryStatus, {
+              title: 'No Games Returned (Profile May Be Private)',
+              message: 'Steam returned an empty library. Verify your SteamID64 in Settings and make sure "Game details" is set to Public in Steam Privacy Settings.',
+              type: 'info',
+              actionText: 'Check Settings',
+              onAction: openSettingsModal
+            });
+            return;
+          }
+
+          state.libraryGames = games;
+          state.libraryLoaded = true;
+          renderLibrary();
+        } catch (err) {
+          el.libraryGrid.innerHTML = '';
+          updateLibraryStats([]);
+          showStatusCard(el.libraryStatus, {
+            title: 'Failed to Fetch Steam Library',
+            message: 'The local SteamLite server could not reach the Steam API, or your API key was rejected. Check Settings or try again in a moment.',
+            type: 'error',
+            actionText: 'Retry',
+            onAction: () => fetchLibrary(true)
+          });
+        }
+      }
+
+      async function fetchStore(force = false) {
+        hideStatusCard(el.storeStatus);
+        el.storeRegionBadge.textContent = (state.config.countryCode || 'us').toUpperCase();
+
+        if (state.storeLoaded && !force && state.storeData) {
+          renderStore();
+          return;
+        }
+
+        renderLoadingSkeletons(el.storeGrid, 8);
+
+        try {
+          const res = await fetch('/api/store');
+          if (!res.ok) throw new Error(`HTTP_${res.status}`);
+          const data = await res.json();
+
+          if (!data || (!data.new_releases && !data.top_sellers && !data.specials)) {
+            throw new Error('INVALID_PAYLOAD');
+          }
+
+          state.storeData = data;
+          state.storeLoaded = true;
+          renderStore();
+        } catch (err) {
+          el.storeGrid.innerHTML = '';
+          showStatusCard(el.storeStatus, {
+            title: 'Could Not Load Steam Store Categories',
+            message: 'The local SteamLite server could not reach store.steampowered.com. Check your internet connection and retry.',
+            type: 'error',
+            actionText: 'Retry',
+            onAction: () => fetchStore(true)
+          });
+        }
+      }
+
+      // =========================================================================
+      // 7. RENDERING: MY LIBRARY
+      // =========================================================================
+      function updateLibraryStats(games) {
+        const total = games.length;
+        const totalMinutes = games.reduce((sum, g) => sum + (g.playtime_forever || 0), 0);
+        const installedCount = games.filter(g => g.installed).length;
+        const neverPlayed = games.filter(g => !g.playtime_forever || g.playtime_forever === 0).length;
+
+        el.statTotalGames.textContent = total.toLocaleString();
+        el.statTotalHours.textContent = formatHours(totalMinutes);
+        el.statInstalled.textContent = installedCount.toLocaleString();
+        el.statNeverPlayed.textContent = neverPlayed.toLocaleString();
+      }
+
+      function renderLibrary() {
+        updateLibraryStats(state.libraryGames);
+
+        const q = state.searchQuery.trim().toLowerCase();
+        let list = state.libraryGames.filter(g => !q || (g.name || '').toLowerCase().includes(q));
+        if (state.installedOnly) list = list.filter(g => g.installed);
+
+        // Apply sort
+        switch (state.librarySort) {
+          case 'most_played':
+            list.sort((a, b) => (b.playtime_forever || 0) - (a.playtime_forever || 0));
+            break;
+          case 'recent':
+            list.sort((a, b) => (b.playtime_2weeks || 0) - (a.playtime_2weeks || 0) || (b.playtime_forever || 0) - (a.playtime_forever || 0));
+            break;
+          case 'alpha':
+            list.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+            break;
+          case 'never_played':
+            list = list.filter(g => !g.playtime_forever || g.playtime_forever === 0);
+            list.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+            break;
+        }
+
+        // Pin favorites to the top (keeps the chosen sort order within each group)
+        list = [...list.filter(g => g.favorite), ...list.filter(g => !g.favorite)];
+
+        if (list.length === 0) {
+          el.libraryGrid.innerHTML = `
+            <div class="col-span-full text-center py-12 text-steam-muted text-sm">
+              No games match your current filter.
+            </div>
+          `;
+          return;
+        }
+
+        el.libraryGrid.innerHTML = list.map(game => {
+          const appid = game.appid;
+          const title = escapeHtml(game.name || `App ${appid}`);
+          const totalHrs = formatHours(game.playtime_forever || 0);
+          const recentMins = game.playtime_2weeks || 0;
+          const installed = !!game.installed;
+          const headerUrl = `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appid}/header.jpg`;
+
+          return `
+            <article class="group bg-steam-card hover:bg-steam-cardHover border border-steam-border/50 hover:border-steam-accent/50 rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all flex flex-col">
+              <!-- Header Image -->
+              <div class="relative aspect-[460/215] bg-steam-darkest overflow-hidden">
+                <img
+                  src="${headerUrl}"
+                  alt="${title}"
+                  loading="lazy"
+                  onerror="handleSteamImgError(this, ${appid})"
+                  class="w-full h-full object-cover img-fade group-hover:scale-[1.03]"
+                />
+                <button
+                  onclick="toggleFavorite(${appid})"
+                  title="${game.favorite ? 'Remove from favorites' : 'Add to favorites'}"
+                  class="absolute top-2 right-2 p-1.5 rounded-lg bg-steam-darkest/85 backdrop-blur-sm border transition-all cursor-pointer ${game.favorite ? 'text-amber-300 border-amber-400/50' : 'text-steam-muted/80 border-steam-border/40 opacity-0 group-hover:opacity-100 hover:text-amber-300'}"
+                >
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="${game.favorite ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                  </svg>
+                </button>
+                ${recentMins > 0 ? `
+                  <span class="absolute top-10 right-2 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-steam-darkest/85 text-steam-accent border border-steam-accent/40 backdrop-blur-sm">
+                    +${formatHours(recentMins)} / 2w
+                  </span>
+                ` : ''}
+                ${installed ? `
+                  <span class="absolute top-2 left-2 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-steam-darkest/85 text-steam-greenText border border-steam-greenBg backdrop-blur-sm">
+                    Installed
+                  </span>
+                ` : ''}
+              </div>
+
+              <!-- Card Body -->
+              <div class="p-3.5 flex-1 flex flex-col justify-between gap-3">
+                <div>
+                  <h3 class="text-sm font-semibold text-white leading-snug line-clamp-1" title="${title}">${title}</h3>
+                  <div class="flex items-center gap-1.5 mt-1 text-xs text-steam-muted">
+                    <svg class="w-3.5 h-3.5 text-steam-accent/80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/>
+                    </svg>
+                    <span>${totalHrs === '0h' ? 'Never played' : `${totalHrs} played`}</span>
+                  </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="flex items-center gap-2 pt-1">
+                  ${installed ? `
+                    <button
+                      onclick="launchGame(${appid}, false)"
+                      class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-steam-greenBg hover:bg-[#5c8229] text-steam-greenText transition-colors cursor-pointer"
+                    >
+                      <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                      Play
+                    </button>
+                  ` : `
+                    <button
+                      onclick="launchGame(${appid}, true)"
+                      class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-steam-accent/15 hover:bg-steam-accent/25 text-steam-accent border border-steam-accent/40 transition-colors cursor-pointer"
+                    >
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"/></svg>
+                      Install
+                    </button>
+                  `}
+                  <a
+                    href="https://store.steampowered.com/app/${appid}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-steam-darkest/80 hover:bg-steam-dark text-slate-200 border border-steam-border/60 transition-colors"
+                  >
+                    Store
+                    <svg class="w-3 h-3 opacity-75" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                    </svg>
+                  </a>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      // =========================================================================
+      // 8. RENDERING: NEW GAMES / STORE
+      // =========================================================================
+      function platformIconsHtml(item) {
+        const icons = [];
+        if (item.windows_available) {
+          icons.push(`<span title="Windows" class="text-steam-muted"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5L10.5 4.4V11.5H3V5.5ZM3 18.5L10.5 19.6V12.5H3V18.5ZM11.5 4.25L21 2.9V11.5H11.5V4.25ZM11.5 19.75L21 21.1V12.5H11.5V19.75Z"/></svg></span>`);
+        }
+        if (item.mac_available) {
+          icons.push(`<span title="macOS" class="text-steam-muted"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.78-.96 2.84 1.04.08 2.09-.52 2.72-1.3z"/></svg></span>`);
+        }
+        if (item.linux_available) {
+          icons.push(`<span title="Linux / SteamOS" class="text-steam-muted"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C9.5 2 8 4.2 8 7c0 1.4.4 2.7 1 3.7-1.8 1.3-3 3.6-3 6.1 0 1.4.7 2.5 1.9 3.1.5.2 1.1.1 1.5-.3.6.3 1.6.4 2.6.4s2-.1 2.6-.4c.4.4 1 .5 1.5.3 1.2-.6 1.9-1.7 1.9-3.1 0-2.5-1.2-4.8-3-6.1.6-1 1-2.3 1-3.7 0-2.8-1.5-5-4-5zm-1.5 4.5a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm3 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm-1.5 3c1 0 1.8.4 1.8.9s-.8.9-1.8.9-1.8-.4-1.8-.9.8-.9 1.8-.9z"/></svg></span>`);
+        }
+        return icons.join('');
+      }
+
+      function renderStore() {
+        const categoryObj = state.storeData?.[state.storeCategory];
+        const rawItems = Array.isArray(categoryObj?.items) ? categoryObj.items : [];
+
+        // Deduplicate by app id
+        const seen = new Set();
+        const uniqueItems = rawItems.filter(item => {
+          if (!item || !item.id || seen.has(item.id)) return false;
+          seen.add(item.id);
+          return true;
+        });
+
+        const q = state.searchQuery.trim().toLowerCase();
+        const list = uniqueItems.filter(item => !q || (item.name || '').toLowerCase().includes(q));
+
+        if (list.length === 0) {
+          el.storeGrid.innerHTML = `
+            <div class="col-span-full text-center py-12 text-steam-muted text-sm">
+              No store titles match your current filter.
+            </div>
+          `;
+          return;
+        }
+
+        const isComingSoonTab = state.storeCategory === 'coming_soon';
+
+        el.storeGrid.innerHTML = list.map(item => {
+          const appid = item.id;
+          const title = escapeHtml(item.name || `App ${appid}`);
+          const headerUrl = item.header_image || item.large_capsule_image || item.small_capsule_image
+            || `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appid}/header.jpg`;
+          const hasDiscount = item.discounted && item.discount_percent > 0;
+          const finalPrice = formatPrice(item.final_price, item.currency, isComingSoonTab || item.coming_soon);
+          const originalPrice = formatPrice(item.original_price, item.currency);
+
+          return `
+            <a
+              href="https://store.steampowered.com/app/${appid}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="group bg-steam-card hover:bg-steam-cardHover border border-steam-border/50 hover:border-steam-accent/50 rounded-2xl overflow-hidden shadow-md hover:shadow-xl transition-all flex flex-col"
+            >
+              <!-- Header Image -->
+              <div class="relative aspect-[460/215] bg-steam-darkest overflow-hidden">
+                <img
+                  src="${headerUrl}"
+                  alt="${title}"
+                  loading="lazy"
+                  onerror="handleSteamImgError(this, ${appid})"
+                  class="w-full h-full object-cover img-fade group-hover:scale-[1.03]"
+                />
+                ${hasDiscount ? `
+                  <span class="absolute top-2 left-2 px-2 py-0.5 rounded-lg text-xs font-bold bg-steam-greenBg text-steam-greenText shadow-md">
+                    -${item.discount_percent}%
+                  </span>
+                ` : ''}
+              </div>
+
+              <!-- Card Body -->
+              <div class="p-3.5 flex-1 flex flex-col justify-between gap-3">
+                <div>
+                  <h3 class="text-sm font-semibold text-white leading-snug line-clamp-1 group-hover:text-steam-accent transition-colors" title="${title}">
+                    ${title}
+                  </h3>
+                  ${Array.isArray(item.genres) && item.genres.length ? `
+                    <div class="flex flex-wrap gap-1 mt-1.5">
+                      ${item.genres.slice(0, 3).map(g => `
+                        <span class="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-steam-darkest/80 text-steam-muted border border-steam-border/50">${escapeHtml(g)}</span>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <!-- Platforms -->
+                  <div class="flex items-center gap-1.5">
+                    ${platformIconsHtml(item)}
+                  </div>
+
+                  <!-- Price Block -->
+                  <div class="flex items-center gap-2 text-right">
+                    ${hasDiscount ? `<span class="text-xs text-steam-muted line-through">${escapeHtml(originalPrice)}</span>` : ''}
+                    <span class="text-sm font-semibold ${hasDiscount ? 'text-steam-greenText' : 'text-slate-100'}">
+                      ${escapeHtml(finalPrice)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </a>
+          `;
+        }).join('');
+      }
+
+      // =========================================================================
+      // 9. UI STATE SYNCHRONIZATION
+      // =========================================================================
+      function updateNavigationUI() {
+        const activeClasses = ['bg-steam-accent', 'text-steam-darkest', 'shadow-sm'];
+        const inactiveClasses = ['text-slate-300', 'hover:text-white'];
+
+        if (state.activeTab === 'library') {
+          el.tabLibrary.classList.add(...activeClasses);
+          el.tabLibrary.classList.remove(...inactiveClasses);
+          el.tabNewGames.classList.remove(...activeClasses);
+          el.tabNewGames.classList.add(...inactiveClasses);
+          el.libraryView.classList.remove('hidden');
+          el.newGamesView.classList.add('hidden');
+        } else {
+          el.tabNewGames.classList.add(...activeClasses);
+          el.tabNewGames.classList.remove(...inactiveClasses);
+          el.tabLibrary.classList.remove(...activeClasses);
+          el.tabLibrary.classList.add(...inactiveClasses);
+          el.newGamesView.classList.remove('hidden');
+          el.libraryView.classList.add('hidden');
+        }
+
+        // Sub-tabs
+        el.storeSubTabs.forEach(btn => {
+          const isSelected = btn.dataset.cat === state.storeCategory;
+          if (isSelected) {
+            btn.className = 'store-subtab px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-steam-accent/20 text-steam-accent border border-steam-accent/40 transition-all cursor-pointer';
+          } else {
+            btn.className = 'store-subtab px-3.5 py-1.5 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-steam-card border border-transparent transition-all cursor-pointer';
+          }
+        });
+      }
+
+      // =========================================================================
+      // 10. SETTINGS MODAL LOGIC
+      // =========================================================================
+      function openSettingsModal() {
+        el.inputApiKey.value = '';
+        el.inputApiKey.type = 'password';
+        el.apiKeyStatus.textContent = state.config.apiKeySet
+          ? `Key saved (${state.config.apiKeyPreview || 'set'}). Leave empty to keep it.`
+          : 'No key saved yet — paste your 32-character key.';
+        el.inputSteamId.value = state.config.steamId || '';
+        el.inputCountryCode.value = (state.config.countryCode || 'us').toLowerCase();
+        el.settingsModal.classList.remove('hidden');
+      }
+
+      function closeSettingsModal() {
+        el.settingsModal.classList.add('hidden');
+      }
+
+      // =========================================================================
+      // 11. EVENT LISTENERS
+      // =========================================================================
+      el.tabLibrary.addEventListener('click', () => {
+        state.activeTab = 'library';
+        updateNavigationUI();
+        fetchLibrary(false);
+      });
+
+      el.tabNewGames.addEventListener('click', () => {
+        state.activeTab = 'new_games';
+        updateNavigationUI();
+        fetchStore(false);
+      });
+
+      el.storeSubTabs.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.storeCategory = btn.dataset.cat;
+          updateNavigationUI();
+          renderStore();
+        });
+      });
+
+      el.searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        el.clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+        if (state.activeTab === 'library') renderLibrary();
+        else renderStore();
+      });
+
+      el.clearSearchBtn.addEventListener('click', () => {
+        state.searchQuery = '';
+        el.searchInput.value = '';
+        el.clearSearchBtn.classList.add('hidden');
+        if (state.activeTab === 'library') renderLibrary();
+        else renderStore();
+        el.searchInput.focus();
+      });
+
+      el.librarySort.addEventListener('change', (e) => {
+        state.librarySort = e.target.value;
+        renderLibrary();
+      });
+
+      el.installedOnlyChk.addEventListener('change', (e) => {
+        state.installedOnly = e.target.checked;
+        renderLibrary();
+      });
+
+      el.refreshLibraryBtn.addEventListener('click', () => {
+        state.libraryLoaded = false;
+        fetchLibrary(true);
+        showToast('Refreshing library...', 'info');
+      });
+
+      el.refreshStoreBtn.addEventListener('click', () => {
+        state.storeLoaded = false;
+        fetchStore(true);
+        showToast('Refreshing store categories...', 'info');
+      });
+
+      el.openSettingsBtn.addEventListener('click', openSettingsModal);
+      el.closeSettingsBtn.addEventListener('click', closeSettingsModal);
+      el.cancelSettingsBtn.addEventListener('click', closeSettingsModal);
+
+      // Close modal when clicking backdrop
+      el.settingsModal.addEventListener('click', (e) => {
+        if (e.target === el.settingsModal) closeSettingsModal();
+      });
+
+      // Escape key closes modal
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !el.settingsModal.classList.contains('hidden')) {
+          closeSettingsModal();
+        }
+      });
+
+      // Toggle API key visibility
+      el.toggleApiKeyVis.addEventListener('click', () => {
+        el.inputApiKey.type = el.inputApiKey.type === 'password' ? 'text' : 'password';
+      });
+
+      // Save & Sync -> POST to local server (writes config.json)
+      el.settingsForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+          const res = await fetch('/api/config', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              apiKey: el.inputApiKey.value.trim(),
+              steamId: el.inputSteamId.value.trim(),
+              countryCode: el.inputCountryCode.value.trim()
+            })
+          });
+          if (!res.ok) throw new Error();
+          await loadConfig();
+          closeSettingsModal();
+          state.libraryLoaded = false;
+          state.storeLoaded = false;
+          el.storeRegionBadge.textContent = (state.config.countryCode || 'us').toUpperCase();
+          showToast('Settings saved. Syncing with Steam...', 'success');
+          if (state.activeTab === 'library') fetchLibrary(true);
+          else fetchStore(true);
+        } catch {
+          showToast('Could not save settings — is the SteamLite server running?', 'error');
+        }
+      });
+
+      // =========================================================================
+      // 12. INITIALIZE APP
+      // =========================================================================
+      (async () => {
+        updateNavigationUI();
+        await loadConfig();
+        el.storeRegionBadge.textContent = (state.config.countryCode || 'us').toUpperCase();
+        fetchLibrary(true);
+      })();
+    })();
+  </script>
+</body>
+</html>
